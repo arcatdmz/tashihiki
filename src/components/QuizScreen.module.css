@@ -5,20 +5,6 @@
   gap: 1.5rem;
 }
 
-.timer-floating {
-  position: fixed;
-  top: 1.5rem;
-  right: 1.5rem;
-  font-size: 1.3rem;
-  color: #667eea;
-  font-weight: bold;
-  background: white;
-  padding: 0.5rem 1rem;
-  border-radius: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  z-index: 1100;
-}
-
 .problem {
   display: flex;
   align-items: center;
@@ -28,6 +14,14 @@
   font-weight: bold;
   color: #333;
   margin: 1rem 0;
+  flex-wrap: wrap;
+}
+
+.problem-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
   flex-wrap: wrap;
 }
 
@@ -51,24 +45,8 @@
   border-radius: 10px;
   background: #f8f9ff;
   text-align: center;
-}
-
-.feedback {
-  font-size: 2rem;
-  font-weight: bold;
-  padding: 1rem 2rem;
-  border-radius: 10px;
-  animation: fadeIn 0.3s ease;
-}
-
-.feedback.correct {
-  background: #d4edda;
-  color: #155724;
-}
-
-.feedback.wrong {
-  background: #f8d7da;
-  color: #721c24;
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }
 
 @keyframes fadeIn {
@@ -107,10 +85,16 @@
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
-.number-button.clear {
+.number-button.minus {
   background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-  font-size: 1rem;
+  font-size: 2rem;
   padding: 1.2rem 0.5rem;
+}
+
+.number-button.minus[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 3px #fff,
+    0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
 .number-button.delete {
@@ -133,6 +117,10 @@
   transition: all 0.2s ease;
   touch-action: manipulation;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.check-button:disabled {
+  cursor: default;
 }
 
 .check-button:active {
@@ -162,6 +150,11 @@
 }
 
 .feedback-dimmer {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
   position: fixed;
   top: 0;
   left: 0;
@@ -197,13 +190,15 @@
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
 }
 
-.feedback-emoji {
+.feedback-icon {
+  display: block;
   font-size: 4rem;
   text-align: center;
   margin-bottom: 0.5rem;
 }
 
 .feedback-message {
+  display: block;
   font-size: 1.5rem;
   text-align: left;
   white-space: pre-line;
@@ -242,25 +237,7 @@
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
 }
 
-@keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
 @media (max-width: 768px) {
-  .timer-floating {
-    top: 1rem;
-    right: 1rem;
-    font-size: 1.1rem;
-    padding: 0.4rem 0.8rem;
-  }
-
   .problem {
     font-size: 2rem;
     gap: 0.5rem;
@@ -280,7 +257,11 @@
     font-size: 1.5rem;
   }
 
-  .number-button.clear,
+  .number-button.minus {
+    font-size: 1.5rem;
+    padding: 1rem 0.3rem;
+  }
+
   .number-button.delete {
     font-size: 0.9rem;
     padding: 1rem 0.3rem;

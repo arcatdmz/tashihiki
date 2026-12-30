@@ -141,3 +141,29 @@ input[type='text']:focus {
     max-width: 1000px;
   }
 }
+
+.app-icon {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+}
+
+.app-title-button {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+button:focus-visible {
+  outline: 3px solid #4b5293;
+  outline-offset: 3px;
+}
+
+.app-header button:focus-visible {
+  outline-color: white;
+}

@@ -1,155 +1,103 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
-
 import QuizScreen from './components/QuizScreen'
 import Results from './components/Results'
 import Settings from './components/Settings'
 import Welcome from './components/Welcome'
+import Icon from './components/Icon'
+import type {
+  ConfigurationControls,
+  Difficulty,
+  NumberRange,
+  OperatorMode,
+} from './quiz'
+import {
+  emptyProgress,
+  hasStartedPractice,
+  makeShareUrl,
+  readInitialProgress,
+  rememberPracticeStarted,
+  saveProgress,
+} from './progress'
+
+type Screen = 'welcome' | 'quiz' | 'settings' | 'results'
 
 function App() {
-  const progressStorageKey = 'tashihiki-progress'
-  const getInitialProgress = () => {
-    const params = new URLSearchParams(window.location.search)
-    const hasParams =
-      params.has('correct') || params.has('wrong') || params.has('totalTime')
-    if (hasParams) {
-      const progress = {
-        correct: parseInt(params.get('correct') || '0') || 0,
-        wrong: parseInt(params.get('wrong') || '0') || 0,
-        totalTime: parseFloat(params.get('totalTime') || '0') || 0,
-      }
-      localStorage.setItem(progressStorageKey, JSON.stringify(progress))
-      window.history.replaceState({}, '', window.location.pathname)
-      return { progress, fromShare: true }
-    }
-
-    const storedProgress = localStorage.getItem(progressStorageKey)
-    if (storedProgress) {
-      try {
-        const parsed = JSON.parse(storedProgress) as {
-          correct?: number
-          wrong?: number
-          totalTime?: number
-        }
-        return {
-          progress: {
-            correct: Number(parsed.correct) || 0,
-            wrong: Number(parsed.wrong) || 0,
-            totalTime: Number(parsed.totalTime) || 0,
-          },
-          fromShare: false,
-        }
-      } catch {
-        localStorage.removeItem(progressStorageKey)
-      }
-    }
-
-    return { progress: { correct: 0, wrong: 0, totalTime: 0 }, fromShare: false }
-  }
-
-  const initialProgress = useMemo(() => getInitialProgress(), [])
-  const [screen, setScreen] = useState<
-    'welcome' | 'quiz' | 'settings' | 'results'
-  >('welcome')
-  const [difficulty, setDifficulty] = useState<
-    'easy' | 'medium' | 'hard' | 'custom'
-  >('easy')
-  const [operatorMode, setOperatorMode] = useState<'both' | 'plus' | 'minus'>(
-    'both'
-  )
+  const [initialProgress] = useState(readInitialProgress)
+  const [progress, setProgress] = useState(initialProgress.progress)
+  const [screen, setScreen] = useState<Screen>(() => {
+    if (initialProgress.fromShare) return 'results'
+    if (hasStartedPractice() && (progress.correct > 0 || progress.wrong > 0))
+      return 'quiz'
+    return 'welcome'
+  })
+  const [difficulty, setDifficulty] = useState<Difficulty>('easy')
+  const [operatorMode, setOperatorMode] = useState<OperatorMode>('both')
   const [showTimer, setShowTimer] = useState(true)
-  const [customRange, setCustomRange] = useState({ min: 1, max: 10 })
-  const [showStartDimmer, setShowStartDimmer] = useState(false)
+  const [customRange, setCustomRange] = useState<NumberRange>({
+    min: 1,
+    max: 10,
+  })
+  const [showStartDimmer, setShowStartDimmer] = useState(screen === 'quiz')
   const [startTime, setStartTime] = useState<number | null>(null)
   const [elapsedTime, setElapsedTime] = useState(0)
   const [isFeedbackDimmer, setIsFeedbackDimmer] = useState(false)
+
+  const controls: ConfigurationControls = {
+    difficulty,
+    setDifficulty,
+    operatorMode,
+    setOperatorMode,
+    showTimer,
+    setShowTimer,
+    customRange,
+    setCustomRange,
+  }
+
   useEffect(() => {
-    let interval: NodeJS.Timeout | undefined
     if (
-      screen === 'quiz' &&
-      !showStartDimmer &&
-      !isFeedbackDimmer &&
-      startTime
-    ) {
-      interval = setInterval(() => {
-        setElapsedTime(Math.floor((Date.now() - startTime) / 1000))
-      }, 1000)
-    }
-    return () => {
-      if (interval) clearInterval(interval)
-    }
+      screen !== 'quiz' ||
+      showStartDimmer ||
+      isFeedbackDimmer ||
+      startTime === null
+    )
+      return
+    const interval = setInterval(
+      () => setElapsedTime(Math.floor((Date.now() - startTime) / 1000)),
+      1000
+    )
+    return () => clearInterval(interval)
   }, [screen, showStartDimmer, isFeedbackDimmer, startTime])
 
-  const [correctCount, setCorrectCount] = useState(
-    initialProgress.progress.correct
-  )
-  const [wrongCount, setWrongCount] = useState(
-    initialProgress.progress.wrong
-  )
-  const [totalAnswerTime, setTotalAnswerTime] = useState(
-    initialProgress.progress.totalTime
-  )
-
   useEffect(() => {
-    const started = localStorage.getItem('hasStarted')
+    if (initialProgress.fromShare)
+      window.history.replaceState({}, '', window.location.pathname)
+  }, [initialProgress.fromShare])
 
-    if (initialProgress.fromShare) {
-      setScreen('results')
-    } else if (
-      started === 'true' &&
-      (initialProgress.progress.correct > 0 ||
-        initialProgress.progress.wrong > 0)
-    ) {
-      setScreen('quiz')
-      setShowStartDimmer(true)
-    } else {
-      setScreen('welcome')
-    }
-  }, [initialProgress])
+  useEffect(() => saveProgress(progress), [progress])
 
-  useEffect(() => {
-    localStorage.setItem(
-      progressStorageKey,
-      JSON.stringify({
-        correct: correctCount,
-        wrong: wrongCount,
-        totalTime: totalAnswerTime,
-      })
-    )
-  }, [correctCount, wrongCount, totalAnswerTime])
-
-  const handleCorrectAnswer = (time: number) => {
-    setCorrectCount((prev) => prev + 1)
-    setTotalAnswerTime((prev) => prev + time / 1000)
-  }
-
-  const handleWrongAnswer = (time: number) => {
-    setWrongCount((prev) => prev + 1)
-    setTotalAnswerTime((prev) => prev + time / 1000)
-  }
-
-  const handleReset = () => {
-    setCorrectCount(0)
-    setWrongCount(0)
-    setTotalAnswerTime(0)
+  const recordAnswer = (correct: boolean, milliseconds: number) => {
+    setProgress((prev) => ({
+      correct: prev.correct + Number(correct),
+      wrong: prev.wrong + Number(!correct),
+      totalTime: prev.totalTime + milliseconds / 1000,
+    }))
   }
 
   const handleStart = () => {
-    localStorage.setItem('hasStarted', 'true')
+    rememberPracticeStarted()
     window.scrollTo(0, 0)
     setScreen('quiz')
     setShowStartDimmer(false)
   }
 
-  const handleDimmerStart = () => {
-    setShowStartDimmer(false)
-  }
-
-  const handleBackFromSettings = () => {
+  const returnToQuiz = () => {
     setScreen('quiz')
     setShowStartDimmer(true)
     setElapsedTime(0)
   }
+
+  const totalCount = progress.correct + progress.wrong
 
   return (
     <div className="app">
@@ -157,36 +105,45 @@ function App() {
         className={`app-header ${screen === 'welcome' ? '' : 'app-header--clickable'}`}
         onClick={screen === 'welcome' ? undefined : () => setScreen('settings')}
       >
-        <h1 className="app-title">🧮 たしひき</h1>
+        <h1 className="app-title">
+          {screen === 'welcome' ? (
+            <>
+              <Icon name="abacus" /> たしひき
+            </>
+          ) : (
+            <button
+              className="app-title-button"
+              type="button"
+              aria-label="たしひきのせっていをひらく"
+              onClick={(event) => {
+                event.stopPropagation()
+                setScreen('settings')
+              }}
+            >
+              <Icon name="abacus" /> たしひき
+            </button>
+          )}
+        </h1>
         {showTimer && screen === 'quiz' && (
-          <div className="timer-in-header">⏱️ {elapsedTime}びょう</div>
+          <div className="timer-in-header">
+            <Icon name="timer" /> {elapsedTime}びょう
+          </div>
         )}
       </header>
-
       <main className="app-main">
         {screen === 'welcome' && (
-          <Welcome
-            difficulty={difficulty}
-            setDifficulty={setDifficulty}
-            operatorMode={operatorMode}
-            setOperatorMode={setOperatorMode}
-            showTimer={showTimer}
-            setShowTimer={setShowTimer}
-            customRange={customRange}
-            setCustomRange={setCustomRange}
-            onStart={handleStart}
-          />
+          <Welcome {...controls} onStart={handleStart} />
         )}
         {screen === 'quiz' && (
           <QuizScreen
-            onCorrect={handleCorrectAnswer}
-            onWrong={handleWrongAnswer}
+            onCorrect={(time) => recordAnswer(true, time)}
+            onWrong={(time) => recordAnswer(false, time)}
             onFinish={() => setScreen('results')}
             difficulty={difficulty}
             customRange={customRange}
             operatorMode={operatorMode}
             showStartDimmer={showStartDimmer}
-            onDimmerStart={handleDimmerStart}
+            onDimmerStart={() => setShowStartDimmer(false)}
             startTime={startTime}
             setStartTime={setStartTime}
             setElapsedTime={setElapsedTime}
@@ -194,34 +151,16 @@ function App() {
           />
         )}
         {screen === 'settings' && (
-          <Settings
-            difficulty={difficulty}
-            setDifficulty={setDifficulty}
-            operatorMode={operatorMode}
-            setOperatorMode={setOperatorMode}
-            showTimer={showTimer}
-            setShowTimer={setShowTimer}
-            customRange={customRange}
-            setCustomRange={setCustomRange}
-            onBack={handleBackFromSettings}
-          />
+          <Settings {...controls} onBack={returnToQuiz} />
         )}
         {screen === 'results' && (
           <Results
-            correctCount={correctCount}
-            wrongCount={wrongCount}
-            averageTime={
-              correctCount + wrongCount > 0
-                ? totalAnswerTime / (correctCount + wrongCount)
-                : 0
-            }
-            shareUrl={`${window.location.origin}${window.location.pathname}?correct=${correctCount}&wrong=${wrongCount}&totalTime=${totalAnswerTime.toFixed(3)}`}
-            onReset={handleReset}
-            onBack={() => {
-              setScreen('quiz')
-              setShowStartDimmer(true)
-              setElapsedTime(0)
-            }}
+            correctCount={progress.correct}
+            wrongCount={progress.wrong}
+            averageTime={totalCount > 0 ? progress.totalTime / totalCount : 0}
+            shareUrl={makeShareUrl(progress)}
+            onReset={() => setProgress(emptyProgress)}
+            onBack={returnToQuiz}
           />
         )}
       </main>

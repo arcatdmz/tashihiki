@@ -1,54 +1,34 @@
 import ConfigPanel from './ConfigPanel'
 import './Welcome.css'
 
-interface WelcomeProps {
-  difficulty: 'easy' | 'medium' | 'hard' | 'custom'
-  setDifficulty: (difficulty: 'easy' | 'medium' | 'hard' | 'custom') => void
-  operatorMode: 'both' | 'plus' | 'minus'
-  setOperatorMode: (mode: 'both' | 'plus' | 'minus') => void
-  showTimer: boolean
-  setShowTimer: (show: boolean) => void
-  customRange: { min: number; max: number }
-  setCustomRange: (range: { min: number; max: number }) => void
+import type { ConfigurationControls } from '../quiz'
+import Icon from './Icon'
+
+interface WelcomeProps extends ConfigurationControls {
   onStart: () => void
 }
 
-function Welcome({
-  difficulty,
-  setDifficulty,
-  operatorMode,
-  setOperatorMode,
-  showTimer,
-  setShowTimer,
-  customRange,
-  setCustomRange,
-  onStart,
-}: WelcomeProps) {
+function Welcome({ onStart, ...controls }: WelcomeProps) {
   return (
     <div className="welcome">
       <div className="welcome-content">
         <div className="welcome-intro">
-          <h2>👋 ようこそ！</h2>
+          <h2>
+            <Icon name="welcome" /> ようこそ！
+          </h2>
           <p>
             たしひきアプリへようこそ！
             たしざんとひきざんのれんしゅうができるよ。
           </p>
           <button className="start-button" onClick={onStart}>
-            🚀 はじめる
+            <Icon name="play" /> はじめる
           </button>
         </div>
         <div className="welcome-settings">
-          <h3>⚙️ せってい</h3>
-          <ConfigPanel
-            difficulty={difficulty}
-            setDifficulty={setDifficulty}
-            operatorMode={operatorMode}
-            setOperatorMode={setOperatorMode}
-            showTimer={showTimer}
-            setShowTimer={setShowTimer}
-            customRange={customRange}
-            setCustomRange={setCustomRange}
-          />
+          <h3>
+            <Icon name="settings" /> せってい
+          </h3>
+          <ConfigPanel {...controls} />
         </div>
       </div>
     </div>

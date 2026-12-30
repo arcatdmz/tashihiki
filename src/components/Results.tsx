@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import styles from './Results.module.css'
+import Icon from './Icon'
 
 interface ResultsProps {
   correctCount: number
@@ -51,39 +52,47 @@ function Results({
       return 'さあ、もんだいにチャレンジしよう！'
     }
     if (accuracy === 100) {
-      return 'パーフェクト！すばらしい！ 🎉'
+      return 'パーフェクト！すばらしい！'
     }
     if (accuracy >= 90) {
-      return 'すごい！パーフェクトに近いよ！ 🌟'
+      return 'すごい！パーフェクトに近いよ！'
     }
     if (accuracy >= 70) {
-      return 'とてもよくできました！ 👏'
+      return 'とてもよくできました！'
     }
     if (accuracy >= 50) {
-      return 'がんばったね！もっとれんしゅうしよう！ 💪'
+      return 'がんばったね！もっとれんしゅうしよう！'
     }
-    return 'あきらめないでれんしゅうをつづけよう！ 🌈'
+    return 'あきらめないでれんしゅうをつづけよう！'
   }
 
   return (
     <div className={styles.results}>
-      <h2>📊 けっか</h2>
+      <h2>
+        <Icon name="chart" /> けっか
+      </h2>
 
       <div className={styles['stats-container']}>
         <div className={styles['stat-card'] + ' ' + styles.correct}>
-          <div className={styles['stat-icon']}>🎉</div>
+          <div className={styles['stat-icon']}>
+            <Icon name="correct" />
+          </div>
           <div className={styles['stat-label']}>せいかい</div>
           <div className={styles['stat-value']}>{correctCount}</div>
         </div>
 
         <div className={styles['stat-card'] + ' ' + styles.wrong}>
-          <div className={styles['stat-icon']}>😓</div>
+          <div className={styles['stat-icon']}>
+            <Icon name="wrong" />
+          </div>
           <div className={styles['stat-label']}>まちがい</div>
           <div className={styles['stat-value']}>{wrongCount}</div>
         </div>
 
         <div className={styles['stat-card'] + ' ' + styles.total}>
-          <div className={styles['stat-icon']}>📝</div>
+          <div className={styles['stat-icon']}>
+            <Icon name="clipboard" />
+          </div>
           <div className={styles['stat-label']}>ぜんぶ</div>
           <div className={styles['stat-value']}>{totalCount}</div>
         </div>
@@ -101,22 +110,27 @@ function Results({
               />
               <span className={styles['accuracy-text']}>{accuracy}%</span>
             </div>
-            <div className={styles['accuracy-message']}>{getMessage()}</div>
+            <div className={styles['accuracy-message']}>
+              {getMessage()} <Icon name="sparkle" />
+            </div>
           </div>
           <div className={styles['average-time-section']}>
             <h3>へいきんかいとうじかん</h3>
             <div className={styles['average-time-value']}>
-              ⏱️ {averageTime.toFixed(1)}びょう
+              <Icon name="timer" /> {averageTime.toFixed(1)}びょう
             </div>
           </div>
         </>
       )}
 
       <div className={styles['url-info']}>
-        <p>💡 このURLをほぞん・シェアすると、けっかをみんなで見られるよ！</p>
+        <p>
+          <Icon name="bulb" />{' '}
+          このURLをほぞん・シェアすると、けっかをみんなで見られるよ！
+        </p>
         <div className={styles['url-display']}>{shareUrl}</div>
         <button className={styles['share-button']} onClick={handleShare}>
-          📤 URLをシェアする
+          <Icon name="share" /> URLをシェアする
         </button>
         {shareMessage && (
           <div className={styles['share-message']}>{shareMessage}</div>
@@ -124,11 +138,11 @@ function Results({
       </div>
 
       <button className={styles['reset-button']} onClick={onReset}>
-        🔄 リセット
+        <Icon name="reset" /> リセット
       </button>
 
       <button className={styles['back-button']} onClick={onBack}>
-        ← もどる
+        <Icon name="back" /> もどる
       </button>
     </div>
   )

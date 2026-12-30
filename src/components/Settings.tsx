@@ -1,45 +1,25 @@
 import styles from './Settings.module.css'
 import ConfigPanel from './ConfigPanel'
 
-interface SettingsProps {
-  difficulty: 'easy' | 'medium' | 'hard' | 'custom'
-  setDifficulty: (difficulty: 'easy' | 'medium' | 'hard' | 'custom') => void
-  operatorMode: 'both' | 'plus' | 'minus'
-  setOperatorMode: (mode: 'both' | 'plus' | 'minus') => void
-  showTimer: boolean
-  setShowTimer: (show: boolean) => void
-  customRange: { min: number; max: number }
-  setCustomRange: (range: { min: number; max: number }) => void
+import type { ConfigurationControls } from '../quiz'
+import Icon from './Icon'
+
+interface SettingsProps extends ConfigurationControls {
   onBack: () => void
 }
 
-function Settings({
-  difficulty,
-  setDifficulty,
-  operatorMode,
-  setOperatorMode,
-  showTimer,
-  setShowTimer,
-  customRange,
-  setCustomRange,
-  onBack,
-}: SettingsProps) {
+function Settings({ onBack, ...controls }: SettingsProps) {
   return (
     <div className={styles.settings}>
-      <h2>⚙️ せってい</h2>
-      <ConfigPanel
-        difficulty={difficulty}
-        setDifficulty={setDifficulty}
-        operatorMode={operatorMode}
-        setOperatorMode={setOperatorMode}
-        showTimer={showTimer}
-        setShowTimer={setShowTimer}
-        customRange={customRange}
-        setCustomRange={setCustomRange}
-      />
+      <h2>
+        <Icon name="settings" /> せってい
+      </h2>
+      <ConfigPanel {...controls} />
 
       <div className={styles['info-box']}>
-        <p>💡 せつめい</p>
+        <p>
+          <Icon name="bulb" /> せつめい
+        </p>
         <ul>
           <li>むずかしさをえらぶと、もんだいのかずがかわるよ</li>
           <li>タイマーをひょうじすると、じかんをきろくできるよ</li>
@@ -48,7 +28,7 @@ function Settings({
       </div>
 
       <button className={styles['back-button']} onClick={onBack}>
-        ← もどる
+        <Icon name="back" /> もどる
       </button>
     </div>
   )

@@ -1,26 +1,27 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import {
+  displayAnswer,
+  generateProblem,
+  isCompleteAnswer,
+  toggleMinus,
+} from '../quiz'
+import type { Difficulty, NumberRange, OperatorMode } from '../quiz'
+import Icon from './Icon'
 import styles from './QuizScreen.module.css'
-
-interface Problem {
-  num1: number
-  num2: number
-  operator: '+' | '-'
-  answer: number
-}
 
 interface QuizScreenProps {
   onCorrect: (time: number) => void
   onWrong: (time: number) => void
   onFinish: () => void
-  difficulty: 'easy' | 'medium' | 'hard' | 'custom'
-  customRange: { min: number; max: number }
-  operatorMode: 'both' | 'plus' | 'minus'
+  difficulty: Difficulty
+  customRange: NumberRange
+  operatorMode: OperatorMode
   showStartDimmer: boolean
   onDimmerStart: () => void
   startTime: number | null
   setStartTime: (t: number) => void
   setElapsedTime: (t: number) => void
-  onDimmerChange?: (show: boolean) => void
+  onDimmerChange: (show: boolean) => void
 }
 
 function QuizScreen({
@@ -38,153 +39,147 @@ function QuizScreen({
   onDimmerChange,
 }: QuizScreenProps) {
   const [userAnswer, setUserAnswer] = useState('')
-  const [feedback, setFeedback] = useState('')
-  const [showDimmer, setShowDimmer] = useState(false)
+  const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null)
+  const makeProblem = useCallback(
+    () => generateProblem(difficulty, customRange, operatorMode),
+    [difficulty, customRange, operatorMode]
+  )
+  const [problem, setProblem] = useState(makeProblem)
+  const feedbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const feedbackButtonRef = useRef<HTMLButtonElement>(null)
 
-  const getRange = useCallback(() => {
-    if (difficulty === 'custom') {
-      return customRange
+  const nextProblem = useCallback(() => {
+    if (feedbackTimeoutRef.current !== null) {
+      clearTimeout(feedbackTimeoutRef.current)
+      feedbackTimeoutRef.current = null
     }
-    switch (difficulty) {
-      case 'easy':
-        return { min: 1, max: 10 }
-      case 'medium':
-        return { min: 1, max: 20 }
-      case 'hard':
-        return { min: 1, max: 50 }
-      default:
-        return { min: 1, max: 10 }
-    }
-  }, [difficulty, customRange])
-
-  const generateProblem = useCallback((): Problem => {
-    const range = getRange()
-    let operator: '+' | '-'
-    if (operatorMode === 'both') {
-      operator = Math.random() > 0.5 ? '+' : '-'
-    } else if (operatorMode === 'plus') {
-      operator = '+'
-    } else {
-      operator = '-'
-    }
-
-    let num1: number, num2: number
-    if (operator === '+') {
-      num1 = Math.floor(Math.random() * (range.max - range.min + 1)) + range.min
-      num2 = Math.floor(Math.random() * (range.max - range.min + 1)) + range.min
-    } else {
-      num1 = Math.floor(Math.random() * (range.max - range.min + 1)) + range.min
-      num2 = Math.floor(Math.random() * num1) + 1
-    }
-
-    const answer = operator === '+' ? num1 + num2 : num1 - num2
-
-    return { num1, num2, operator, answer }
-  }, [getRange, operatorMode])
-
-  const [problem, setProblem] = useState<Problem>(() => generateProblem())
-
-  useEffect(() => {
-    const newProblem = generateProblem()
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setProblem(newProblem)
-    if (!showStartDimmer) {
-      setStartTime(Date.now())
-    }
-  }, [difficulty, customRange, generateProblem, showStartDimmer])
-
-  useEffect(() => {
-    if (onDimmerChange) {
-      onDimmerChange(showDimmer)
-    }
-  }, [showDimmer, onDimmerChange])
+    setProblem(makeProblem())
+    setUserAnswer('')
+    setFeedback(null)
+    onDimmerChange(false)
+    setStartTime(Date.now())
+    setElapsedTime(0)
+  }, [makeProblem, onDimmerChange, setStartTime, setElapsedTime])
 
   useEffect(() => {
     if (showStartDimmer) {
       window.scrollTo(0, 0)
-    }
-  }, [showStartDimmer])
-
-  const handleStartClick = () => {
-    onDimmerStart()
-    setStartTime(Date.now())
-    setElapsedTime(0)
-  }
-
-  // フィードバック用dimmerのタイムアウトIDを保持するref
-  const feedbackTimeoutRef = useRef<NodeJS.Timeout | null>(null)
-
-  const checkAnswer = () => {
-    if (userAnswer === '') return
-
-    const isCorrect = parseInt(userAnswer) === problem.answer
-    const responseTime = startTime ? Date.now() - startTime : 0
-
-    setShowDimmer(true)
-
-    if (isCorrect) {
-      setFeedback('🎉 せいかい！')
-      onCorrect(responseTime)
-      feedbackTimeoutRef.current = setTimeout(() => {
-        setShowDimmer(false)
-        setFeedback('')
-        nextProblem()
-      }, 1500)
     } else {
-      setFeedback(`😓 ざんねん！こたえは ${problem.answer} だよ`)
-      onWrong(responseTime)
-      feedbackTimeoutRef.current = setTimeout(() => {
-        setShowDimmer(false)
-        setFeedback('')
-        nextProblem()
-      }, 2000)
+      // The problem was generated once on mount. Starting the timer must not
+      // replace a problem the learner can already see.
+      setStartTime(Date.now())
+      setElapsedTime(0)
     }
-  }
+  }, [showStartDimmer, setStartTime, setElapsedTime])
 
-  const nextProblem = () => {
-    setProblem(generateProblem())
-    setUserAnswer('')
-    setFeedback('')
-    setStartTime(Date.now())
-    setElapsedTime(0)
-  }
+  useEffect(
+    () => () => {
+      if (feedbackTimeoutRef.current !== null) {
+        clearTimeout(feedbackTimeoutRef.current)
+        feedbackTimeoutRef.current = null
+      }
+      onDimmerChange(false)
+    },
+    [onDimmerChange]
+  )
 
-  const handleNumberClick = (num: number) => {
-    setUserAnswer((prev) => prev + num.toString())
-  }
+  useEffect(() => {
+    if (feedback) feedbackButtonRef.current?.focus()
+  }, [feedback])
 
-  const handleDelete = () => {
-    setUserAnswer((prev) => prev.slice(0, -1))
-  }
+  const blocked = showStartDimmer || feedback !== null
+  const checkAnswer = useCallback(() => {
+    if (
+      blocked ||
+      feedbackTimeoutRef.current !== null ||
+      !isCompleteAnswer(userAnswer)
+    )
+      return
+    const isCorrect = Number(userAnswer) === problem.answer
+    const responseTime = startTime !== null ? Date.now() - startTime : 0
+    setFeedback(isCorrect ? 'correct' : 'wrong')
+    onDimmerChange(true)
+    if (isCorrect) onCorrect(responseTime)
+    else onWrong(responseTime)
+    feedbackTimeoutRef.current = setTimeout(
+      nextProblem,
+      isCorrect ? 1500 : 2000
+    )
+  }, [
+    blocked,
+    userAnswer,
+    problem.answer,
+    startTime,
+    onDimmerChange,
+    onCorrect,
+    onWrong,
+    nextProblem,
+  ])
 
-  const handleClear = () => {
-    setUserAnswer('')
-  }
+  const enterDigit = (digit: number) => setUserAnswer((prev) => prev + digit)
+  const eraseDigit = () => setUserAnswer((prev) => prev.slice(0, -1))
+  const changeSign = () => setUserAnswer(toggleMinus)
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        blocked ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.isComposing ||
+        event.repeat
+      )
+        return
+      const target = event.target
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.matches('input, textarea, select'))
+      )
+        return
+      // Native Enter/Space activation of a focused button must still work.
+      if (
+        event.key === 'Enter' &&
+        target instanceof HTMLElement &&
+        target.closest('button')
+      )
+        return
+      if (/^\d$/.test(event.key)) setUserAnswer((prev) => prev + event.key)
+      else if (['-', '−', 'ー', '－'].includes(event.key))
+        setUserAnswer(toggleMinus)
+      else if (event.key === 'Backspace')
+        setUserAnswer((prev) => prev.slice(0, -1))
+      else if (event.key === 'Delete') setUserAnswer('')
+      else if (event.key === 'Enter') checkAnswer()
+      else return
+      event.preventDefault()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [blocked, checkAnswer])
 
   return (
     <>
       <div className={styles['quiz-screen']}>
-        <div className={styles['problem']}>
+        <div className={styles.problem}>
           <div className={styles['problem-inner']}>
-            {showStartDimmer ? (
-              <>
-                <span className={styles['number']}>?</span>
-                <span className={styles['operator']}>+</span>
-                <span className={styles['number']}>?</span>
-                <span className={styles['equals']}>=</span>
-                <span className={styles['answer-box']}>?</span>
-              </>
-            ) : (
-              <>
-                <span className={styles['number']}>{problem.num1}</span>
-                <span className={styles['operator']}>{problem.operator}</span>
-                <span className={styles['number']}>{problem.num2}</span>
-                <span className={styles['equals']}>=</span>
-                <span className={styles['answer-box']}>
-                  {userAnswer || '?'}
-                </span>
-              </>
-            )}
+            <span className={styles.number}>
+              {showStartDimmer ? '?' : problem.num1}
+            </span>
+            <span className={styles.operator}>
+              {showStartDimmer ? '+' : displayAnswer(problem.operator)}
+            </span>
+            <span className={styles.number}>
+              {showStartDimmer ? '?' : problem.num2}
+            </span>
+            <span className={styles.equals}>=</span>
+            <span
+              className={styles['answer-box']}
+              aria-label="こたえ"
+              aria-live="polite"
+            >
+              {showStartDimmer ? '?' : displayAnswer(userAnswer) || '?'}
+            </span>
           </div>
         </div>
         <div className={styles['number-pad']}>
@@ -192,85 +187,84 @@ function QuizScreen({
             <button
               key={num}
               className={styles['number-button']}
-              onClick={() => handleNumberClick(num)}
+              disabled={blocked}
+              onClick={() => enterDigit(num)}
             >
               {num}
             </button>
           ))}
           <button
-            className={[styles['number-button'], styles['clear']].join(' ')}
-            onClick={handleClear}
+            className={`${styles['number-button']} ${styles.minus}`}
+            disabled={blocked}
+            onClick={changeSign}
+            aria-label="マイナス"
+            aria-pressed={userAnswer.startsWith('-')}
           >
-            クリア
+            −
           </button>
           <button
             className={styles['number-button']}
-            onClick={() => handleNumberClick(0)}
+            disabled={blocked}
+            onClick={() => enterDigit(0)}
           >
             0
           </button>
           <button
-            className={[styles['number-button'], styles['delete']].join(' ')}
-            onClick={handleDelete}
+            className={`${styles['number-button']} ${styles.delete}`}
+            disabled={blocked}
+            onClick={eraseDigit}
           >
-            ← けす
+            <Icon name="erase" /> けす
           </button>
         </div>
-        <button className={styles['check-button']} onClick={checkAnswer}>
-          ✓ こたえる
+        <button
+          className={styles['check-button']}
+          onClick={checkAnswer}
+          disabled={blocked || !isCompleteAnswer(userAnswer)}
+        >
+          <Icon name="correct" /> こたえる
         </button>
-        <button className={styles['finish-button']} onClick={onFinish}>
-          ⏹️ おわる
+        <button
+          className={styles['finish-button']}
+          disabled={blocked}
+          onClick={onFinish}
+        >
+          <Icon name="stop" /> おわる
         </button>
       </div>
-      {showDimmer && (
-        <div
+      {feedback && (
+        <button
+          ref={feedbackButtonRef}
           className={styles['feedback-dimmer']}
-          onClick={() => {
-            // タイムアウトをキャンセルして即座に次の問題へ進む
-            if (feedbackTimeoutRef.current) {
-              clearTimeout(feedbackTimeoutRef.current)
-              feedbackTimeoutRef.current = null
-            }
-            setShowDimmer(false)
-            setFeedback('')
-            nextProblem()
-          }}
+          onClick={nextProblem}
+          aria-label={
+            feedback === 'correct'
+              ? 'せいかい！ つぎのもんだいへ'
+              : `ざんねん！こたえは ${displayAnswer(String(problem.answer))} だよ。つぎのもんだいへ`
+          }
         >
-          <div
-            className={[
-              styles['feedback-overlay'],
-              feedback.includes('🎉') ? styles['correct'] : styles['wrong'],
-            ].join(' ')}
+          <span
+            className={`${styles['feedback-overlay']} ${styles[feedback]}`}
+            role="status"
           >
-            {(() => {
-              const emojiRegex = /^([\uD800-\uDBFF][\uDC00-\uDFFF])/
-              const match = feedback.match(emojiRegex)
-              if (match) {
-                const emoji = match[0]
-                const message = feedback.replace(emoji, '').trim()
-                return (
-                  <>
-                    <div className={styles['feedback-emoji']}>{emoji}</div>
-                    <div className={styles['feedback-message']}>{message}</div>
-                  </>
-                )
-              } else {
-                return (
-                  <div className={styles['feedback-message']}>{feedback}</div>
-                )
-              }
-            })()}
-          </div>
-        </div>
+            <span className={styles['feedback-icon']}>
+              <Icon name={feedback} />
+            </span>
+            <span className={styles['feedback-message']}>
+              {feedback === 'correct'
+                ? 'せいかい！'
+                : `ざんねん！こたえは ${displayAnswer(String(problem.answer))} だよ`}
+            </span>
+          </span>
+        </button>
       )}
       {showStartDimmer && (
         <div className={styles['start-dimmer']}>
           <button
             className={styles['start-dimmer-button']}
-            onClick={handleStartClick}
+            onClick={onDimmerStart}
           >
-            🚀 はじめる
+            <Icon name="play" /> はじめる
           </button>
         </div>
       )}

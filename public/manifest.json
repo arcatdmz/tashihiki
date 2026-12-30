@@ -8,7 +8,7 @@
   "theme_color": "#667eea",
   "icons": [
     {
-      "src": "/tashihiki-favicon.png",
+      "src": "./tashihiki-favicon.png",
       "sizes": "630x630",
       "type": "image/png"
     }

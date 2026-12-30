@@ -1,18 +1,10 @@
 import React from 'react'
 import styles from './Settings.module.css'
 
-interface ConfigPanelProps {
-  difficulty: 'easy' | 'medium' | 'hard' | 'custom'
-  setDifficulty: (difficulty: 'easy' | 'medium' | 'hard' | 'custom') => void
-  operatorMode: 'both' | 'plus' | 'minus'
-  setOperatorMode: (mode: 'both' | 'plus' | 'minus') => void
-  showTimer: boolean
-  setShowTimer: (show: boolean) => void
-  customRange: { min: number; max: number }
-  setCustomRange: (range: { min: number; max: number }) => void
-}
+import type { ConfigurationControls } from '../quiz'
+import Icon from './Icon'
 
-const ConfigPanel: React.FC<ConfigPanelProps> = ({
+const ConfigPanel: React.FC<ConfigurationControls> = ({
   difficulty,
   setDifficulty,
   operatorMode,
@@ -22,6 +14,8 @@ const ConfigPanel: React.FC<ConfigPanelProps> = ({
   customRange,
   setCustomRange,
 }) => {
+  const minId = React.useId()
+  const maxId = React.useId()
   // 入力欄の一時値をstateで管理
   const [minInput, setMinInput] = React.useState<string>(
     customRange.min.toString()
@@ -66,24 +60,28 @@ const ConfigPanel: React.FC<ConfigPanelProps> = ({
         <div className={styles['difficulty-buttons']}>
           <button
             className={difficulty === 'easy' ? styles.active : ''}
+            aria-pressed={difficulty === 'easy'}
             onClick={() => setDifficulty('easy')}
           >
             かんたん (1-10)
           </button>
           <button
             className={difficulty === 'medium' ? styles.active : ''}
+            aria-pressed={difficulty === 'medium'}
             onClick={() => setDifficulty('medium')}
           >
             ふつう (1-20)
           </button>
           <button
             className={difficulty === 'hard' ? styles.active : ''}
+            aria-pressed={difficulty === 'hard'}
             onClick={() => setDifficulty('hard')}
           >
             むずかしい (1-50)
           </button>
           <button
             className={difficulty === 'custom' ? styles.active : ''}
+            aria-pressed={difficulty === 'custom'}
             onClick={() => setDifficulty('custom')}
           >
             じぶんできめる
@@ -95,9 +93,10 @@ const ConfigPanel: React.FC<ConfigPanelProps> = ({
           <h3>かずのはんい</h3>
           <div className={styles['range-inputs']}>
             <div className={styles['range-input']}>
-              <label>いちばんちいさいかず</label>
+              <label htmlFor={minId}>いちばんちいさいかず</label>
               <input
                 type="number"
+                id={minId}
                 min="0"
                 max={customRange.max}
                 value={minInput}
@@ -106,6 +105,7 @@ const ConfigPanel: React.FC<ConfigPanelProps> = ({
               />
               <input
                 type="range"
+                aria-label="ちいさいかずをえらぶ"
                 min="0"
                 max={customRange.max}
                 value={customRange.min}
@@ -119,9 +119,10 @@ const ConfigPanel: React.FC<ConfigPanelProps> = ({
               />
             </div>
             <div className={styles['range-input']}>
-              <label>いちばんおおきいかず</label>
+              <label htmlFor={maxId}>いちばんおおきいかず</label>
               <input
                 type="number"
+                id={maxId}
                 min={customRange.min}
                 max="100"
                 value={maxInput}
@@ -130,6 +131,7 @@ const ConfigPanel: React.FC<ConfigPanelProps> = ({
               />
               <input
                 type="range"
+                aria-label="おおきいかずをえらぶ"
                 min={customRange.min}
                 max="100"
                 value={customRange.max}
@@ -150,18 +152,21 @@ const ConfigPanel: React.FC<ConfigPanelProps> = ({
         <div className={styles['difficulty-buttons']}>
           <button
             className={operatorMode === 'both' ? styles.active : ''}
+            aria-pressed={operatorMode === 'both'}
             onClick={() => setOperatorMode('both')}
           >
             たしひき
           </button>
           <button
             className={operatorMode === 'plus' ? styles.active : ''}
+            aria-pressed={operatorMode === 'plus'}
             onClick={() => setOperatorMode('plus')}
           >
             たしざんだけ
           </button>
           <button
             className={operatorMode === 'minus' ? styles.active : ''}
+            aria-pressed={operatorMode === 'minus'}
             onClick={() => setOperatorMode('minus')}
           >
             ひきざんだけ
@@ -173,15 +178,17 @@ const ConfigPanel: React.FC<ConfigPanelProps> = ({
         <div className={styles['timer-toggle']}>
           <button
             className={showTimer ? styles.active : ''}
+            aria-pressed={showTimer}
             onClick={() => setShowTimer(true)}
           >
-            ⏱️ ひょうじする
+            <Icon name="timer" /> ひょうじする
           </button>
           <button
             className={!showTimer ? styles.active : ''}
+            aria-pressed={!showTimer}
             onClick={() => setShowTimer(false)}
           >
-            🙈 ひょうじしない
+            <Icon name="timer-off" /> ひょうじしない
           </button>
         </div>
       </div>
